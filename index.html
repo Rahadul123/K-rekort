@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kørekort App</title>
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
+
+        :root {
+            --navy-blue: #08152b;
+            --text-blue: #1d2951;
+            --white: #ffffff;
+            --icon-grey: #7b8798;
+            --stripe-bg: #fce4e8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* App Container */
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 850px;
+            background-color: var(--navy-blue);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        /* Header */
+        header {
+            height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            color: var(--white);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: 1.5px;
+        }
+
+        /* Clickable Elements */
+        .clickable-img {
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .clickable-img:active {
+            opacity: 0.7;
+        }
+
+        .header-crown {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+
+        .dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .dots span {
+            width: 5px;
+            height: 5px;
+            background: var(--white);
+            border-radius: 50%;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            overflow-y: auto;
+        }
+
+        .view.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* --- View 1: License Card --- */
+        #view-korekort {
+            padding: 12px;
+        }
+
+        .license-card {
+            background: linear-gradient(180deg, #fce4eb 0%, #f4c4d6 30%, #eeb1c7 70%, #fbf2f5 100%);
+            border-radius: 6px;
+            height: 100%;
+            padding: 25px 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-blue);
+            overflow: hidden;
+        }
+
+        .license-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='15' viewBox='0 0 40 15' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 7.5 Q 10 15, 20 7.5 T 40 7.5' fill='none' stroke='rgba(255,255,255,0.2)' stroke-width='1'/%3E%3C/svg%3E");
+            background-size: 40px 15px;
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .fish-shape {
+            position: absolute;
+            bottom: 18%; 
+            left: -6%;
+            width: 112%; 
+            height: 22%; 
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Top Area */
+        .card-top-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            z-index: 2;
+        }
+
+        .left-logos {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+            width: 140px;
+            margin-top: 5px;
+        }
+
+        .police-logo-img {
+            width: 24px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        .police-text-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .police-text-group p {
+            font-size: 14px;
+            font-weight: 400;
+            color: #222;
+            line-height: 1.2;
+        }
+
+        /* Profile Image */
+        .profile-img-container {
+            width: 155px; 
+            height: 195px; 
+            background: var(--white);
+            padding: 4px;
+            position: absolute;
+            right: 0;
+            top: 0;
+            z-index: 5;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .profile-img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(100%);
+        }
+
+        /* Watermark */
+        .watermark {
+            position: absolute;
+            top: 65px; 
+            right: 155px; 
+            width: 80px; 
+            height: 80px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.8;
+        }
+
+        .watermark-svg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .watermark-svg text {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            fill: url(#hologramGradient);
+        }
+
+        .dk-text {
+            font-size: 30px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #99ffcc 0%, #ffffff 50%, #ff99cc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.7;
+            letter-spacing: -1px;
+        }
+
+        /* Name - Adjustable */
+        .name-section {
+            margin-top: 85px; 
+            z-index: 2;
+            width: 55%;
+        }
+
+        .name-section h1 {
+            font-size: var(--name-size, 32px); 
+            font-weight: 700;
+            line-height: 1.1;
+            transform: translate(var(--name-x, 0px), var(--name-y, 0px)); 
+            transition: transform 0.1s ease, font-size 0.1s ease;
+        }
+
+        /* Details Grid */
+        .details-grid {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 95px; 
+            z-index: 2;
+        }
+
+        .detail-item h3 {
+            font-size: 10px;
+            text-transform: uppercase;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #333;
+        }
+
+        .detail-item p {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        /* Categories (Vehicles) */
+        .categories {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: auto; 
+            margin-bottom: 25px;
+            z-index: 2;
+        }
+
+        .category-box {
+            border: 1.5px solid var(--text-blue);
+            border-radius: 2px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            font-size: 16px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .category-box img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            filter: none; 
+        }
+
+        .updated-text {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 400;
+            z-index: 2;
+            color: #222;
+        }
+
+        /* Floating Edit Toolbar */
+        .edit-toolbar {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 21, 43, 0.95);
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: none;
+            gap: 8px;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .edit-toolbar.active {
+            display: flex;
+        }
+
+        .edit-btn {
+            background: #1d2951;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 32px;
+        }
+
+        .edit-btn:active {
+            background: #fff;
+            color: #1d2951;
+        }
+
+        /* --- View 2: Kortinfo (Loading Screen) --- */
+        #view-kortinfo {
+            background: var(--white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--text-blue);
+            border-radius: 50%;
+            animation: spin-loader 1s linear infinite;
+        }
+
+        @keyframes spin-loader {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- View 3: Scan Kort --- */
+        #view-scan {
+            background: var(--white);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .camera-container {
+            width: 100%;
+            height: 60%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            margin-bottom: 20px;
+            margin-top: 20px;
+        }
+
+        #camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- View 4: Kontrol (QR) --- */
+        #view-kontrol {
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+            height: 55px;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .tab.active {
+            color: var(--navy-blue);
+            font-weight: 700;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--navy-blue);
+        }
+
+        .qr-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            justify-content: flex-start;
+        }
+
+        .qr-frame {
+            width: 100%;
+            max-width: 320px;
+            height: 320px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+            margin-bottom: 20px;
+        }
+
+        #qrcode {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #qrcode img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain;
+        }
+
+        .qr-text {
+            font-size: 14px;
+            color: #333;
+            text-align: left;
+            width: 100%;
+            font-weight: 400;
+            padding-left: 10px;
+        }
+
+        .qr-text strong {
+            font-weight: 700;
+        }
+
+        .cpr-strip {
+            background: var(--stripe-bg);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-shrink: 0;
+            border-top: 1px solid #eee;
+        }
+
+        .cpr-strip img {
+            width: 50px;
+            height: 60px;
+            object-fit: cover;
+            filter: grayscale(100%);
+        }
+
+        .cpr-strip-info h4 {
+            font-size: 17px;
+            color: var(--text-blue);
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .cpr-strip-info p {
+            font-size: 16px;
+            color: #333;
+        }
+
+        /* --- Bottom Navigation --- */
+        nav {
+            height: 80px;
+            background-color: var(--navy-blue);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: var(--icon-grey);
+            font-size: 11px;
+            cursor: pointer;
+            width: 25%;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .nav-icon-box {
+            width: 44px;
+            height: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            transition: all 0.2s;
+            margin-bottom: 2px;
+        }
+
+        .nav-item.active {
+            color: var(--white);
+        }
+
+        .nav-item.active .nav-icon-box {
+            background-color: var(--white);
+        }
+
+        .nav-item.active .nav-icon-box svg {
+            fill: var(--navy-blue);
+        }
+
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--icon-grey);
+        }
+
+        [contenteditable="true"] {
+            outline: 2px dashed rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.4);
+            border-radius: 4px;
+            cursor: text;
+            min-width: 20px;
+            display: inline-block;
+            padding: 0 2px;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header -->
+    <header>
+        <div class="header-left">
+            <img class="header-crown clickable-img" id="header-crown-img" draggable="false" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><path d='M12 2L9.5 8.5L3 6L6.5 13L3 20L9.5 17.5L12 24L14.5 17.5L21 20L17.5 13L21 6L14.5 8.5L12 2Z' stroke='white' stroke-width='1.5' stroke-linejoin='round'/><rect x='5' y='21' width='14' height='2' fill='white'/></svg>" alt="Crown">
+            KØREKORT
+        </div>
+        <div class="dots">
+            <span></span><span></span><span></span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <!-- View 1: Kørekort -->
+        <div id="view-korekort" class="view active">
+            <div class="license-card">
+                
+                <svg class="fish-shape" viewBox="0 0 400 150" preserveAspectRatio="none">
+                    <path d="M 420,20 C 300,20 280,130 -20,130" stroke="rgba(255,255,255,0.15)" stroke-width="7" fill="none" stroke-linecap="round" filter="blur(1px)"/>
+                    <path d="M 420,130 C 300,130 280,20 -20,20" stroke="rgba(255,255,255,0.1)" stroke-width="9" fill="none" stroke-linecap="round" filter="blur(1.5px)"/>
+                </svg>
+
+                <div class="watermark">
+                    <svg class="watermark-svg" viewBox="0 0 100 100">
+                        <defs>
+                            <linearGradient id="hologramGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#99ffcc" />
+                                <stop offset="50%" stop-color="#ffffff" />
+                                <stop offset="100%" stop-color="#ff99cc" />
+                            </linearGradient>
+                        </defs>
+                        <path id="curve" d="M 50, 50 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" fill="transparent" />
+                        <text>
+                            <textPath href="#curve" startOffset="0%">
+                                DANMARK • DANMARK • DANMARK • DANMARK • DANMARK • DANMARK • 
+                            </textPath>
+                        </text>
+                    </svg>
+                    <div class="dk-text">DK</div>
+                </div>
+
+                <div class="card-top-area">
+                    <div class="left-logos">
+                        <img class="police-logo-img clickable-img" id="police-logo-img" draggable="false" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120' fill='%231d2951'><path d='M50 5 L85 15 L85 65 C85 90 65 110 50 115 C35 110 15 90 15 65 L15 15 Z' fill='none' stroke='%231d2951' stroke-width='4'/><path d='M50 10 L80 18 L80 65 C80 85 62 103 50 108 C38 103 20 85 20 65 L20 18 Z' fill='none' stroke='%231d2951' stroke-width='2'/><path d='M25 35 L40 35 L35 45 Z M75 35 L60 35 L65 45 Z M25 50 L40 50 L35 60 Z M75 50 L60 50 L65 60 Z' fill='%231d2951'/><path d='M40 25 Q50 15 60 25 L55 35 L45 35 Z' fill='%231d2951'/><path d='M40 75 Q50 65 60 75 L55 85 L45 85 Z' fill='%231d2951'/></svg>" alt="Rigspolitiet">
+                        
+                        <div class="police-text-group">
+                            <p data-editable spellcheck="false">Rigspolitiet</p>
+                            <p data-editable spellcheck="false">14. nov. 2014</p>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-img-container clickable-img" id="profile-trigger">
+                        <img id="profile-img" draggable="false" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" alt="Profile">
+                    </div>
+                </div>
+
+                <div class="name-section">
+                    <h1 id="name-text" data-editable data-is-name="true" spellcheck="false">Jens Peter<br>Christensen</h1>
+                </div>
+
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <h3>FØDSELSDATO</h3>
+                        <p data-editable spellcheck="false">25. 02. 1986</p>
+                    </div>
+                    <div class="detail-item">
+                        <h3>ALDER</h3>
+                        <p data-editable spellcheck="false">34 år</p>
+                    </div>
+                    <div class="detail-item">
+                        <h3>KØREKORTNR</h3>
+                        <p data-editable spellcheck="false">45477488</p>
+                    </div>
+                </div>
+
+                <div class="categories">
+                    <div class="category-box" id="am-trigger">
+                        <img id="am-icon" draggable="false" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' fill='%231d2951'><path d='M15 40 C15 30 25 30 30 35 L45 35 L55 20 C60 15 70 20 75 25 L85 45 L75 45 C75 35 65 35 60 45 L30 45 C25 35 15 35 15 45 Z'/><circle cx='20' cy='45' r='8' fill='none' stroke='%231d2951' stroke-width='4'/><circle cx='80' cy='45' r='8' fill='none' stroke='%231d2951' stroke-width='4'/><path d='M55 20 L65 15 L70 20 L60 25 Z' fill='%231d2951'/></svg>" alt="AM">
+                        <span data-editable spellcheck="false">AM</span>
+                    </div>
+                    <div class="category-box" id="b-trigger">
+                        <img id="b-icon" draggable="false" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231d2951'><path d='M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z'/></svg>" alt="B">
+                        <span data-editable spellcheck="false">B</span>
+                    </div>
+                    <div class="category-box" id="lk-trigger">
+                        <img id="lk-icon" draggable="false" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' fill='%231d2951'><path d='M10 35 L35 35 L40 25 L55 25 L60 15 L75 15 L80 25 L85 40 L75 40 C75 30 65 30 60 40 L35 40 C30 30 20 30 15 40 Z'/><circle cx='20' cy='40' r='7' fill='none' stroke='%231d2951' stroke-width='4'/><circle cx='80' cy='40' r='7' fill='none' stroke='%231d2951' stroke-width='4'/><rect x='55' y='10' width='20' height='5' fill='%231d2951'/></svg>" alt="LK">
+                        <span data-editable spellcheck="false">LK</span>
+                    </div>
+                </div>
+
+                <div class="updated-text">
+                    Sidst opdateret: <span data-editable spellcheck="false">25. november 2020</span>
+                </div>
+            </div>
+            
+            <!-- Floating Edit Toolbar -->
+            <div class="edit-toolbar" id="edit-toolbar">
+                <button class="edit-btn" onclick="adjustSize(2)">A+</button>
+                <button class="edit-btn" onclick="adjustSize(-2)">A-</button>
+                <button class="edit-btn" onclick="moveElement(0, -2)">↑</button>
+                <button class="edit-btn" onclick="moveElement(0, 2)">↓</button>
+                <button class="edit-btn" onclick="moveElement(-2, 0)">←</button>
+                <button class="edit-btn" onclick="moveElement(2, 0)">→</button>
+                <button class="edit-btn" onclick="lockElement()" style="background:#e74c3c;">✔</button>
+            </div>
+        </div>
+
+        <!-- View 2: Kortinfo (Loading Screen Only) -->
+        <div id="view-kortinfo" class="view">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- View 3: Scan Kort -->
+        <div id="view-scan" class="view">
+            <div class="camera-container">
+                <video id="camera-feed" autoplay playsinline></video>
+                <p id="camera-error" style="display: none; padding: 20px; text-align: center;">Kamera ikke tilgængeligt eller adgang nægtet.</p>
+            </div>
+            <h2 style="color: var(--navy-blue);">Scan Kort</h2>
+            <p style="color: #666; margin-top: 5px;">Ret kameraet mod en QR-kode</p>
+        </div>
+
+        <!-- View 4: Kontrol -->
+        <div id="view-kontrol" class="view">
+            <div class="tabs">
+                <div class="tab active">Politi</div>
+                <div class="tab">ID</div>
+            </div>
+            
+            <div class="qr-content">
+                <div class="qr-frame">
+                    <div id="qrcode"></div>
+                </div>
+                <div class="qr-text">
+                    QR-koden indeholder: <strong>Foto og CPR-nummer.</strong>
+                </div>
+            </div>
+
+            <div class="cpr-strip">
+                <img id="small-profile-img" draggable="false" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" alt="Profile">
+                <div class="cpr-strip-info">
+                    <h4 id="sync-name">Jens Peter Christensen</h4>
+                    <p>250286 - 0000</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav>
+        <div class="nav-item active" data-target="view-korekort">
+            <div class="nav-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V6h16v12zM6 10h2v2H6zm0 4h8v2H6zm10-4h2v2h-2zm-4 0h2v2h-2zm0 4h2v2h-2z"/></svg>
+            </div>
+            Kørekort
+        </div>
+        <div class="nav-item" data-target="view-kortinfo">
+            <div class="nav-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            </div>
+            Kortinfo
+        </div>
+        <div class="nav-item" data-target="view-scan">
+            <div class="nav-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M3 5v4h2V5h4V3H5c-1.1 0-2 .9-2 2zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2zM7 12h10v2H7z"/></svg>
+            </div>
+            Scan kort
+        </div>
+        <div class="nav-item" data-target="view-kontrol">
+            <div class="nav-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 21h8v-8h-8v8zm2-6h4v4h-4v-4z"/></svg>
+            </div>
+            Kontrol
+        </div>
+    </nav>
+</div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="upload-profile" class="hidden-input" accept="image/*">
+<input type="file" id="upload-header-crown" class="hidden-input" accept="image/*">
+<input type="file" id="upload-police-logo" class="hidden-input" accept="image/*">
+<input type="file" id="upload-am" class="hidden-input" accept="image/*">
+<input type="file" id="upload-b" class="hidden-input" accept="image/*">
+<input type="file" id="upload-lk" class="hidden-input" accept="image/*">
+
+<script>
+    // --- Navigation Logic ---
+    const navItems = document.querySelectorAll('.nav-item');
+    const views = document.querySelectorAll('.view');
+    let cameraStream = null;
+
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            navItems.forEach(nav => nav.classList.remove('active'));
+            item.classList.add('active');
+
+            const targetId = item.getAttribute('data-target');
+            views.forEach(view => {
+                view.classList.remove('active');
+                if (view.id === targetId) {
+                    view.classList.add('active');
+                }
+            });
+
+            if (targetId === 'view-scan') {
+                startCamera();
+            } else {
+                stopCamera();
+            }
+
+            if (targetId === 'view-kontrol') {
+                startLiveQR();
+            } else {
+                stopLiveQR();
+            }
+            
+            lockElement();
+        });
+    });
+
+    // --- TRIPLE CLICK TO EDIT LOGIC (1 Second) ---
+    let clickCount = 0;
+    let clickTimer = null;
+    let activeEditElement = null;
+    
+    let currentSize = 32;
+    let currentX = 0;
+    let currentY = 0;
+
+    const editableElements = document.querySelectorAll('[data-editable]');
+    const toolbar = document.getElementById('edit-toolbar');
+
+    editableElements.forEach(el => {
+        el.addEventListener('contextmenu', e => e.preventDefault());
+
+        el.addEventListener('click', (e) => {
+            if (el.getAttribute('contenteditable') === 'true') return;
+
+            clickCount++;
+            
+            if (clickCount === 1) {
+                clickTimer = setTimeout(() => {
+                    clickCount = 0; 
+                }, 1000); 
+            }
+
+            if (clickCount === 3) {
+                clearTimeout(clickTimer);
+                clickCount = 0;
+                unlockElement(el);
+            }
+        });
+    });
+
+    function unlockElement(el) {
+        lockElement();
+
+        activeEditElement = el;
+        el.setAttribute('contenteditable', 'true');
+        el.focus();
+        
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        toolbar.classList.add('active');
+
+        if (el.getAttribute('data-is-name') === 'true') {
+            currentSize = 32;
+            currentX = 0;
+            currentY = 0;
+        }
+    }
+
+    function lockElement() {
+        if (activeEditElement) {
+            activeEditElement.setAttribute('contenteditable', 'false');
+            if (activeEditElement.tagName === 'H1') {
+                document.getElementById('sync-name').innerText = activeEditElement.innerText.replace(/\n/g, ' ');
+            }
+            activeEditElement = null;
+        }
+        toolbar.classList.remove('active');
+    }
+
+    // --- Toolbar Adjustment Logic ---
+    function adjustSize(amount) {
+        if (!activeEditElement) return;
+        
+        if (activeEditElement.getAttribute('data-is-name') === 'true') {
+            currentSize += amount;
+            activeEditElement.style.setProperty('--name-size', currentSize + 'px');
+        }
+    }
+
+    function moveElement(x, y) {
+        if (!activeEditElement) return;
+
+        if (activeEditElement.getAttribute('data-is-name') === 'true') {
+            currentX += x;
+            currentY += y;
+            activeEditElement.style.setProperty('--name-x', currentX + 'px');
+            activeEditElement.style.setProperty('--name-y', currentY + 'px');
+        }
+    }
+
+    // --- Image Upload Logic (Now requires Triple-Click within 1s) ---
+    function setupUpload(triggerId, inputId, targetImgId) {
+        const trigger = document.getElementById(triggerId);
+        const input = document.getElementById(inputId);
+        const targetImg = document.getElementById(targetImgId);
+
+        if (trigger && input && targetImg) {
+            let imgClickCount = 0;
+            let imgClickTimer = null;
+
+            trigger.addEventListener('click', (e) => {
+                // Prevent triggering upload if clicking editable text inside the box
+                if (e.target.hasAttribute('contenteditable') || e.target.tagName === 'SPAN') {
+                    return; 
+                }
+                
+                imgClickCount++;
+                
+                if (imgClickCount === 1) {
+                    imgClickTimer = setTimeout(() => {
+                        imgClickCount = 0; 
+                    }, 1000); // 1 second limit
+                }
+
+                if (imgClickCount === 3) {
+                    clearTimeout(imgClickTimer);
+                    imgClickCount = 0;
+                    input.click(); // Open the file picker
+                }
+            });
+
+            input.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        targetImg.src = ev.target.result;
+                        targetImg.style.filter = 'none'; 
+                        if (targetImgId === 'profile-img') {
+                            document.getElementById('small-profile-img').src = ev.target.result;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+    }
+
+    setupUpload('profile-trigger', 'upload-profile', 'profile-img');
+    setupUpload('header-crown-img', 'upload-header-crown', 'header-crown-img');
+    setupUpload('police-logo-img', 'upload-police-logo', 'police-logo-img');
+    setupUpload('am-trigger', 'upload-am', 'am-icon');
+    setupUpload('b-trigger', 'upload-b', 'b-icon');
+    setupUpload('lk-trigger', 'upload-lk', 'lk-icon');
+
+    // --- Live QR Code Logic ---
+    let qrCodeInstance = null;
+    let qrInterval = null;
+    let qrInitialized = false;
+
+    function initQR() {
+        if (!qrInitialized) {
+            const qrContainer = document.getElementById('qrcode');
+            qrCodeInstance = new QRCode(qrContainer, {
+                text: "Initializing...",
+                width: 320,
+                height: 320,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            qrInitialized = true;
+        }
+    }
+
+    function startLiveQR() {
+        initQR();
+        qrInterval = setInterval(() => {
+            const randomData = "CPR:250286-0000|NAME:Jens Peter|TIME:" + new Date().getTime() + Math.random();
+            qrCodeInstance.clear();
+            qrCodeInstance.makeCode(randomData);
+        }, 600); 
+    }
+
+    function stopLiveQR() {
+        clearInterval(qrInterval);
+    }
+
+    // --- Camera Logic ---
+    const video = document.getElementById('camera-feed');
+    const cameraError = document.getElementById('camera-error');
+
+    async function startCamera() {
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            video.srcObject = cameraStream;
+            video.style.display = 'block';
+            cameraError.style.display = 'none';
+        } catch (err) {
+            console.error("Camera error: ", err);
+            video.style.display = 'none';
+            cameraError.style.display = 'block';
+        }
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+        }
+    }
+
+    window.addEventListener('load', () => {
+        initQR();
+    });
+
+</script>
+</body>
+</html>
